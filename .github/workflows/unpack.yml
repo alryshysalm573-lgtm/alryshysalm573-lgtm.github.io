@@ -1,0 +1,32 @@
+name: unpack
+on:
+  push:
+    branches: [main]
+    paths: ['*.zip', '.github/workflows/unpack.yml']
+permissions:
+  contents: write
+  pages: write
+concurrency: unpack
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    env:
+      TOKEN: ${{ github.token }}
+    steps:
+      - run: |
+          set -euo pipefail
+          git clone -q --depth 1 -b main "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" repo
+          cd repo
+          zip=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
+          [ -n "$zip" ] || exit 0
+          unzip -q "$zip" -d ../site
+          test -f ../site/ar/index.html
+          test -d ../site/_astro
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name .github ! -name CNAME -exec rm -rf {} +
+          cp -a ../site/. .
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add -A
+          git commit -q -m 'Unpack site'
+          git push -q origin HEAD:main
+          curl -fsS -X POST -H "Authorization: Bearer $TOKEN" "https://api.github.com/repos/$GITHUB_REPOSITORY/pages/builds" || true
