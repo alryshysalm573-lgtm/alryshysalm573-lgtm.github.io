@@ -1,0 +1,24 @@
+import{i as e,n as t,r as n}from"./sides.BRkCyc31.js";var r=`#version 300 es
+in vec2 p; uniform sampler2D map; uniform vec4 cam; uniform vec2 lens,size; uniform float high; out vec2 q;
+void main(){ q=p; float s=sin(cam.w),c=cos(cam.w);
+vec3 d=vec3((p.x-.5)*size.x-cam.x, max(texture(map,p).r,0.)*high-s*cam.z, (p.y-.5)*size.y-cam.y-c*cam.z);
+float far=-d.y*s-d.z*c; gl_Position=vec4(d.x/lens.x,(d.y*c-d.z*s)/lens.y,1.02*far-2.02,far); }`,i=`#version 300 es
+precision highp float; in vec2 q; out vec4 o; uniform sampler2D map; uniform vec2 px,size; uniform vec3 sun; uniform float high,day,alpha;
+float h(vec2 p){ return texture(map,p).r; }
+float ring(float v,float gap,float w){ float f=v/gap,d=abs(fract(f-.5)-.5)/max(fwidth(f),1e-4); return 1.-smoothstep(w-.5,w+.5,d); }
+void main(){
+  float e=h(q); vec2 s=px*1.5;
+  vec2 g=vec2(max(h(q+vec2(s.x,0.)),0.)-max(h(q-vec2(s.x,0.)),0.),max(h(q+vec2(0.,s.y)),0.)-max(h(q-vec2(0.,s.y)),0.))*high*1.7/(2.*s*size);
+  vec3 n=normalize(vec3(-g.x,1.,-g.y));
+  float land=smoothstep(-6.,10.,e),lit=max(dot(n,sun),0.),shade=1.;
+  if(land>.01&&day>.01){ vec2 dir=normalize(sun.xz+vec2(1e-5)); float up=sun.y/max(length(sun.xz),.001),base=max(e,0.)*high+.004;
+    for(int i=1;i<=26;i++){ float l=.012*float(i)*(1.+float(i)*.11); shade=min(shade,1.-smoothstep(0.,.02,max(h(q+dir*l/size),0.)*high-base-up*l)); } }
+  vec3 plaster=mix(vec3(.80,.77,.755),vec3(.97,.955,.94),clamp(e/900.,0.,1.)),warm=mix(vec3(1.,.62,.42),vec3(1.),smoothstep(.05,.5,sun.y));
+  vec3 ground=plaster*(vec3(.12,.105,.115)+day*(warm*lit*shade*1.32+vec3(.13,.125,.14)));
+  ground+=plaster*(1.-day)*(.05+.16*pow(max(dot(n,normalize(vec3(-.4,.8,-.45))),0.),3.));
+  ground*=1.-.20*ring(e,200.,.6)*step(30.,e);
+  vec3 sea=mix(vec3(.071,.063,.067),vec3(.034,.028,.031),clamp(-e/3500.,0.,1.));
+  sea+=vec3(.155,.045,.062)*ring(e,500.,.55)*(1.-.55*clamp(-e/4000.,0.,1.))*step(e,-60.);
+  vec3 c=mix(sea,ground,land);
+  vec2 b=smoothstep(vec2(0.),vec2(.06,.12),q)*smoothstep(vec2(0.),vec2(.06,.14),1.-q);
+  o=vec4(c,1.)*b.x*b.y*alpha; }`;async function a(a,o,s){let c=document.createElement(`canvas`),l=c.getContext(`webgl2`,{alpha:!0,antialias:!0,powerPreference:`high-performance`});if(!l)return null;let u=new Image;u.src=a,await u.decode();let d=u.naturalWidth,f=u.naturalHeight,p=document.createElement(`canvas`);p.width=d,p.height=f;let m=p.getContext(`2d`,{willReadFrequently:!0});m.drawImage(u,0,0);let h=m.getImageData(0,0,d,f).data,g=Float32Array.from({length:256},(e,t)=>t>=96?2500*((t-96)/159)**2:(t-95)*52),_=new Float32Array(d*f);for(let e=0;e<_.length;e++)_[e]=g[h[e*4]];for(let[e,t]of[[1,d],[d,f]]){let n=new Float32Array(_.length),r=_.length-1;for(let i=0;i<=r;i++){let r=e===1?i%d:i/d|0,a=Math.min(r,2),o=Math.min(t-1-r,2);n[i]=(_[i-a*e]+_[i+o*e]+4*(_[i-Math.min(a,1)*e]+_[i+Math.min(o,1)*e])+6*_[i])/16}_=n}let v=l.createProgram();for(let[e,t]of[[l.VERTEX_SHADER,r],[l.FRAGMENT_SHADER,i]]){let n=l.createShader(e);l.shaderSource(n,t),l.compileShader(n),l.attachShader(v,n)}if(l.linkProgram(v),!l.getProgramParameter(v,l.LINK_STATUS))return console.warn(`[relief]`,l.getProgramInfoLog(v)),null;l.useProgram(v),l.bindTexture(l.TEXTURE_2D,l.createTexture()),l.texImage2D(l.TEXTURE_2D,0,l.R16F,d,f,0,l.RED,l.FLOAT,_);for(let[e,t]of[[l.TEXTURE_MIN_FILTER,l.LINEAR],[l.TEXTURE_MAG_FILTER,l.LINEAR],[l.TEXTURE_WRAP_S,l.CLAMP_TO_EDGE],[l.TEXTURE_WRAP_T,l.CLAMP_TO_EDGE]])l.texParameteri(l.TEXTURE_2D,e,t);let y=o?420:280,b=Math.round(y*t/16),x=new Float32Array((y+1)*(b+1)*2),S=new Uint32Array(y*b*6);for(let e=0,t=0;e<=b;e++)for(let n=0;n<=y;n++)x[t++]=n/y,x[t++]=e/b;for(let e=0,t=0;e<b;e++)for(let n=0;n<y;n++){let r=e*(y+1)+n,i=r+y+1;S.set([r,i,r+1,r+1,i,i+1],t),t+=6}l.bindBuffer(l.ARRAY_BUFFER,l.createBuffer()),l.bufferData(l.ARRAY_BUFFER,x,l.STATIC_DRAW),l.bindBuffer(l.ELEMENT_ARRAY_BUFFER,l.createBuffer()),l.bufferData(l.ELEMENT_ARRAY_BUFFER,S,l.STATIC_DRAW);let C=l.getAttribLocation(v,`p`);l.enableVertexAttribArray(C),l.vertexAttribPointer(C,2,l.FLOAT,!1,0,0);let w=Object.fromEntries([`cam`,`lens`,`size`,`px`,`sun`,`high`,`day`,`alpha`].map(e=>[e,l.getUniformLocation(v,e)]));l.uniform2f(w.size,16,t),l.uniform2f(w.px,1/d,1/f),l.enable(l.DEPTH_TEST),l.clearColor(0,0,0,0),c.addEventListener(`webglcontextlost`,e=>{e.preventDefault(),s()});let T=1,E=1;return{canvas:c,size(e,t,n){T=e,E=t,c.width=Math.round(e*n),c.height=Math.round(t*n),l.viewport(0,0,c.width,c.height)},draw(t,r,i){let a=Math.PI/180,o=Math.max(i.alt,3)*a,s=i.az*a;l.uniform4f(w.cam,t.x,t.z,t.dist,t.el),l.uniform2f(w.lens,e*T/E,e),l.uniform1f(w.high,n*Math.max(.001,r)),l.uniform1f(w.alpha,r),l.uniform1f(w.day,Math.min(1,Math.max(0,(i.alt+3)/7))),l.uniform3f(w.sun,Math.sin(s)*Math.cos(o),Math.sin(o),-Math.cos(s)*Math.cos(o)),l.clear(l.COLOR_BUFFER_BIT|l.DEPTH_BUFFER_BIT),l.drawElements(l.TRIANGLES,S.length,l.UNSIGNED_INT,0)},dispose(){l.getExtension(`WEBGL_lose_context`)?.loseContext()}}}export{a as createRelief};

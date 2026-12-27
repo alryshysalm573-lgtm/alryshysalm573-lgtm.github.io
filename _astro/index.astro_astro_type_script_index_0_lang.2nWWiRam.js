@@ -1,0 +1,1 @@
+import{t as e}from"./trip.CrsZvmQV.js";var t=`trip-y`,n=document.querySelector(`.trip`),r=history.state?.view;try{n&&r&&n.dataset.view!==r&&(e(n,r),scrollTo({top:+sessionStorage.getItem(t)||0,behavior:`instant`})),addEventListener(`pagehide`,()=>{sessionStorage.setItem(t,String(Math.round(scrollY)))})}catch{}

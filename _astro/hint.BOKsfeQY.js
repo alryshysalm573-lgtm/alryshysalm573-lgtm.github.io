@@ -1,0 +1,1 @@
+var e={enter:null,hold:null,place:null};export{e as t};

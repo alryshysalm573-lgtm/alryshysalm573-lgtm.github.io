@@ -1,0 +1,1 @@
+function e(e,t){let n=e*t/2,r=n+t*.95,i=n-t*1.15,a=Math.PI*2/e;return Array.from({length:e},(e,t)=>[[i,-.31],[n,-.235],[r,-.12],[r,.12],[n,.235],[i,.31]].map(([e,n])=>[e*Math.cos((t+n)*a),e*Math.sin((t+n)*a)])).flat()}export{e as t};
