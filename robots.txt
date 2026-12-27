@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /system/
+Sitemap: https://alryshysalm573-lgtm.github.io/sitemap.xml
